@@ -29,7 +29,7 @@ from .const import (
     RESULT_INV_DSPID,
     RESULT_INV_IP,
 )
-from .mdc_api import MdcApi
+from .mdc_api import MdcApi, as_str
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -82,7 +82,7 @@ class SamsungMDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 try:
                     await api.async_connect()
 
-                    model = await api.async_command(fn="model_name")
+                    model = as_str(await api.async_command(fn="model_name"))
                     if not model or model == "Unknown":
                         errors["base"] = RESULT_CANNOT_CONNECT
                         await api.async_close()

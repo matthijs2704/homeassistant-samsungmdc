@@ -11,6 +11,7 @@ from typing import Any
 from samsung_mdc.commands import POWER
 from samsung_mdc.exceptions import MDCResponseError, NAKError
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -35,10 +36,17 @@ _LOGGER = logging.getLogger(__name__)
 class MDCUpdateCoordinator(DataUpdateCoordinator[dict]):
     """Central policy: retries, backoff, polling, and command execution."""
 
-    def __init__(self, hass: HomeAssistant, api: MdcApi, name: str) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        api: MdcApi,
+        name: str,
+        config_entry: ConfigEntry | None = None,
+    ) -> None:
         super().__init__(
             hass,
             _LOGGER,  # HA’s default logger
+            config_entry=config_entry,
             name=f"{DOMAIN} - {name}",
             update_interval=timedelta(seconds=DEFAULT_POLL_INTERVAL),
         )
