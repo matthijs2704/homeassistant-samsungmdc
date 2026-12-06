@@ -1,0 +1,5 @@
+# Test against the Home Assistant version the integration must support.
+homeassistant==2026.12.0
+python-samsung-mdc==1.15.0
+pytest
+pytest-asyncio

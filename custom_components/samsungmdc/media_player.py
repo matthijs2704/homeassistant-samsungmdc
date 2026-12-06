@@ -143,7 +143,6 @@ async def async_setup_entry(
         [
             SamsungMDCMediaPlayer(
                 coordinator,
-                name=None,
                 model=device_model,
                 unique_id=unique_id,
                 device_unique_id=device_unique_id,
@@ -157,6 +156,7 @@ class SamsungMDCMediaPlayer(SamsungMDCBaseEntity, MediaPlayerEntity):
     """Samsung MDC screen represented as a media_player."""
 
     _attr_device_class = MediaPlayerDeviceClass.TV
+    _attr_name = None  # main feature of the device: use the device name
     _attr_icon = "mdi:television"
     _attr_supported_features = (
         MediaPlayerEntityFeature.SELECT_SOURCE

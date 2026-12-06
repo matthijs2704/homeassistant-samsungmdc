@@ -36,6 +36,20 @@ except ImportError:  # HA on older Python
     async_timeout_ctx = async_timeout.timeout  # type: ignore
 
 
+def as_str(value: Any) -> str | None:
+    """Return a single string from an MDC response value.
+
+    python-samsung-mdc returns command results as tuples (e.g. ('QM55B',)),
+    and config entries store them as JSON lists. Home Assistant 2026.12+
+    rejects non-string device registry fields, so unwrap them here.
+    """
+    if isinstance(value, (tuple, list)):
+        value = value[0] if value else None
+    if value is None:
+        return None
+    return str(value)
+
+
 class MdcApi:
     """Thin, low-level API wrapper—no retries/backoff here."""
 
@@ -119,13 +133,13 @@ class MdcApi:
         model = await self._call(
             lambda: client.model_name(self._display_id), timeout=timeout
         )
-        self._model = model
+        self._model = as_str(model)
 
         try:
             sw = await self._call(
                 lambda: client.software_version(self._display_id), timeout=timeout
             )
-            self._sw_version = sw
+            self._sw_version = as_str(sw)
         except Exception as e:
             _LOGGER.debug("Software version not available (likely panel off): %s", e)
 

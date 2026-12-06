@@ -8,11 +8,10 @@ import contextlib
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.exceptions import ConfigEntryNotReady
 
 from .const import DOMAIN, PLATFORMS, CONF_IP_ADDRESS, CONF_DISPLAY_ID
-from .mdc_api import MdcApi
+from .mdc_api import MdcApi, as_str
 from .coordinator import MDCUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -23,7 +22,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     host = entry.data[CONF_IP_ADDRESS]
     display_id = entry.data.get(CONF_DISPLAY_ID, 1)
     name = entry.data.get("name", f"Samsung MDC ({host}#{display_id})")
-    model = entry.data.get("model")
+    model = as_str(entry.data.get("model"))
+    if entry.data.get("model") != model:
+        # Older versions stored the raw tuple from the library (saved as a list)
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, "model": model}
+        )
 
     api = MdcApi(host, display_id)
 
@@ -36,8 +40,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             f"Cannot connect to Samsung MDC display: {err}"
         ) from err
 
-    coordinator = MDCUpdateCoordinator(hass, api, name=name)
-    await coordinator.async_config_entry_first_refresh()
+    coordinator = MDCUpdateCoordinator(hass, api, name=name, config_entry=entry)
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except Exception:
+        await api.async_close()
+        raise
     sw_version = (coordinator.data or {}).get("sw_version")
 
     # Register top-level device once
@@ -55,13 +63,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "api": api,
         "coordinator": coordinator,
         "device_id": device.id,
-        "device_info": {
-            "identifiers": {(DOMAIN, f"{host}-{display_id}")},
-            "manufacturer": "Samsung",
-            "name": name,
-            "model": model or "Unknown",
-            "sw_version": sw_version or "Unknown",
-        },
         "unique_base": f"{host}-{display_id}",
     }
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -77,5 +78,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id, None)
+        data = hass.data[DOMAIN].pop(entry.entry_id, None)
+        if data:
+            # Release the TCP connection; displays accept only a few at a time
+            await data["api"].async_close()
     return unload_ok
