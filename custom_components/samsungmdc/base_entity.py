@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -26,17 +27,17 @@ class SamsungMDCBaseEntity(CoordinatorEntity[MDCUpdateCoordinator]):
         self._device_unique_id = device_unique_id
 
     @property
-    def device_info(self):
+    def device_info(self) -> DeviceInfo:
         data = self.coordinator.data or {}
         model = data.get("model")
         sw = data.get("sw_version")
-        return {
-            "identifiers": {(DOMAIN, self._device_unique_id)},
-            "manufacturer": "Samsung",
-            "model": self._attr_device_model or model or "MDC",
-            "sw_version": sw,
-            "name": self.name,
-        }
+        return DeviceInfo(
+            identifiers={(DOMAIN, self._device_unique_id)},
+            manufacturer="Samsung",
+            model=self._attr_device_model or model or "MDC",
+            sw_version=sw,
+            name=self.name,
+        )
 
     @property
     def available(self) -> bool:
