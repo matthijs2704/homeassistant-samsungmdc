@@ -37,7 +37,6 @@ async def async_setup_entry(
     entities.append(
         SamsungMDCBrightness(
             coordinator,
-            name="Brightness",
             model=device_model,
             unique_id=unique_id,
             device_unique_id=device_unique_id,
@@ -50,6 +49,7 @@ async def async_setup_entry(
 class SamsungMDCBrightness(SamsungMDCBaseEntity, NumberEntity):
     """Samsung MDC brightness control."""
 
+    _attr_translation_key = "brightness"
     _attr_icon = "mdi:brightness-6"
     _attr_native_min_value = 0
     _attr_native_max_value = 100
